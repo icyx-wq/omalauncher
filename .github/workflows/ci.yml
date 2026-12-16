@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+  workflow_dispatch:
     branches: [main]
   pull_request:
 
@@ -14,6 +15,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+build-armv7:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install host tools for proot script
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools python3 unzip
+
+      - name: Fetch proot and sherpa dependencies
+        run: |
+          chmod +x scripts/fetch-proot.sh scripts/fetch-sherpa.sh
+          ./scripts/fetch-proot.sh
+          JAVA_HOME= ./scripts/fetch-sherpa.sh
+
+      - name: Generate release keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias omalauncher \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Omalauncher, OU=Android, O=Custom, L=Unknown, S=Unknown, C=US"
+
+      - name: Build, align, and sign FOSS release APK
+        run: |
+          ./gradlew :app:assembleFossRelease
+          UNSIGNED_APK=$(find app/build/outputs/apk/foss/release -name "*.apk" | head -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out omalauncher-armv7-release.apk \
+            aligned.apk
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omalauncher-armv7-apk
+          path: omalauncher-armv7-release.apk
   test:
     runs-on: ubuntu-latest
     steps:
