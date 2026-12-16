@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${OUT:-$ROOT/app/src/main/jniLibs/arm64-v8a}"
+OUT="${OUT:-$ROOT/app/src/main/jniLibs/armeabi-v7a}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -91,14 +91,14 @@ Checking for HAVE_INCOHERENT_MMAP: OK
 Checking getconf large file support flags work: OK
 EOF
 (cd "$WORK/talloc-$TALLOC" &&
-  CC="$TC/aarch64-linux-android29-clang" AR="$TC/llvm-ar" CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" \
+  CC="$TC/arm-linux-android29-clang" AR="$TC/llvm-ar" CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" \
     ./configure --prefix=/unused --disable-rpath --disable-python --cross-compile --cross-answers=cross-answers.txt &&
   make -j"$(getconf _NPROCESSORS_ONLN)") >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 cp "$WORK/talloc-$TALLOC/talloc.h" "$DEPS/include/"
 cp -L "$WORK/talloc-$TALLOC/bin/default/libtalloc.so.2" "$DEPS/lib/libtalloc.so"
 
 echo "building libandroid-shmem"
-CC="$TC/aarch64-linux-android24-clang" CFLAGS="$CFLAGS -Wno-error=implicit-function-declaration -D_PATH_TMP='\"/data/data/com.termux/files/usr/tmp/\"'" \
+CC="$TC/arm-linux-android24-clang" CFLAGS="$CFLAGS -Wno-error=implicit-function-declaration -D_PATH_TMP='\"/data/data/com.termux/files/usr/tmp/\"'" \
   LDFLAGS="$LDFLAGS" make -C "$WORK/libandroid-shmem-$SHMEM" libandroid-shmem.so >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 cp "$WORK/libandroid-shmem-$SHMEM/shm.h" "$DEPS/include/sys/"
 cp "$WORK/libandroid-shmem-$SHMEM/libandroid-shmem.so" "$DEPS/lib/"
@@ -114,7 +114,7 @@ build() {
     LDFLAGS="-L$DEPS/lib $LDFLAGS" \
     PROOT_UNBUNDLE_LOADER=/unused \
     make -C "$SRC/src" -j"$(getconf _NPROCESSORS_ONLN)" PROOT_WITH_LIBANDROID_SHMEM=true \
-    CC="$TC/aarch64-linux-android29-clang" LD="$TC/aarch64-linux-android29-clang" \
+    CC="$TC/arm-linux-android29-clang" LD="$TC/arm-linux-android29-clang" \
     STRIP="$TC/llvm-strip" OBJCOPY="$TC/llvm-objcopy" OBJDUMP="$TC/llvm-objdump" \
     "$@" >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 }
