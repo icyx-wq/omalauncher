@@ -28,7 +28,7 @@ android {
         targetSdk = 37
         versionCode = 57
         versionName = "1.21.0"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += "armeabi-v7a" }
     }
 
     buildFeatures { buildConfig = true }
@@ -100,7 +100,7 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.matching { it.name.matches(Regex("pre\\w*ReleaseBuild")) }.configureEach {
-    val proot = file("src/main/jniLibs/arm64-v8a/libproot.so")
+    val proot = file("src/main/jniLibs/armeabi-v7a/libproot.so")
     doFirst { check(proot.exists()) { "$proot is missing; run scripts/fetch-proot.sh" } }
 }
 
